@@ -1,0 +1,3 @@
+# Language stats on GitHub: the extensionless CLI is a Node.js (ES module) script
+agy-claude/bin/agy-claude linguist-language=JavaScript
+*.mjs linguist-language=JavaScript
