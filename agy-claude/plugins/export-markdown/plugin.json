@@ -1,0 +1,16 @@
+{
+  "id": "export-markdown",
+  "name": "导出 Markdown",
+  "description": "把当前对话导出为 Markdown 并复制到剪贴板：对话页标题栏的按钮，或快捷键 ⌥⌘E",
+  "version": "1.0.0",
+  "order": 70,
+  "enabledByDefault": true,
+  "settings": {
+    "showButton": true,
+    "useConversationTitle": true
+  },
+  "settingLabels": {
+    "showButton": "在对话页标题栏显示“复制为 Markdown”按钮（关闭后用 ⌥⌘E）",
+    "useConversationTitle": "用对话标题替换开头的“Chat Conversation”"
+  }
+}

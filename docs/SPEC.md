@@ -189,6 +189,14 @@ agy-claude logs               查看日志末尾
   - 行内的文件标签：按钮像提示框一样浮在上方；
   - ⌥+点击：在捕获阶段拦截，直接在访达中定位，不会触发 Antigravity 原来的点击行为。
 
+### 7.5 export-markdown（导出 Markdown，WP6.4）
+
+- **数据**：从 `location.pathname` 取 `/c/<cascadeId>`，调用 `GetCascadeTrajectory {cascadeId}` 拿到对话数据，再调用 `ConvertTrajectoryToMarkdown {trajectory}` 得到 `{markdown}`。这两个都是语言服务自带的接口。
+- **后处理**：把开头的 `# Chat Conversation` 换成侧栏里这个对话的标题；删除下面没有内容的 `### …` 小标题。原生转换会给只有附件或审批操作的轮次生成空段落。
+- **入口**：只在对话页显示，放在标题栏 `[data-testid="pane-titlebar-toolbar"]` 左侧的浮动按钮。它挂在 body 上，每 800ms 和窗口大小变化时重新对齐位置；快捷键是 `⌥⌘E`。
+- **剪贴板**：使用 `navigator.clipboard.writeText`。它要求窗口有焦点，如果导出完成时窗口不在前台，就等 `focus` 事件之后再写入。
+- **性能**：在一个很长的对话上实测，对话数据约 88 MB，转换后约 60 万字符，总共约 3.2 秒。
+
 ### 7.4 页面到后台的通道和设置面板（WP6.2）
 
 - **通道**：后台服务附加到每个 UI 页面时，注册 CDP 绑定 `Runtime.addBinding({name: "__agyClaudeBridge"})`，页面刷新后依然有效。

@@ -71,7 +71,7 @@ export function connect(url) {
 }
 
 // One-shot helper: evaluate an expression in every Antigravity UI page.
-export async function evalInUi(expression, { timeoutMs = 15000 } = {}) {
+export async function evalInUi(expression, { timeoutMs = 15000, userGesture = false } = {}) {
   const url = browserEndpoint();
   if (!url) throw new Error("Antigravity is not running with the debug port");
   const c = connect(url);
@@ -83,7 +83,7 @@ export async function evalInUi(expression, { timeoutMs = 15000 } = {}) {
       const { sessionId } = await c.send("Target.attachToTarget", { targetId: t.targetId, flatten: true });
       let timer;
       const r = await Promise.race([
-        c.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId),
+        c.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture }, sessionId),
         new Promise((_, bad) => { timer = setTimeout(() => bad(new Error("evaluate timed out")), timeoutMs); }),
       ]).finally(() => clearTimeout(timer));
       await c.send("Target.detachFromTarget", { sessionId }).catch(() => {});

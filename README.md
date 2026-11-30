@@ -80,6 +80,12 @@ agy-claude uninstall
 - 调用的是 Antigravity 自带的原生接口，所以 SSH 远程窗口里不生效。
 - 设置：`hoverButton`、`altClick`、`inlineCodePaths`，默认都是 `true`。
 
+**`export-markdown`：导出 Markdown**
+- 在对话页，点标题栏的“复制为 Markdown”或按 `⌥⌘E`，会把整个对话转成 Markdown 复制到剪贴板。
+- 转换用的是 Antigravity 本地服务自带的接口。导出时把开头的“Chat Conversation”换成对话标题，并去掉空的段落。
+- 长对话大约需要 3 秒。如果导出完成时 Antigravity 不在前台，会等你回到窗口后再复制。
+- 设置：`showButton`、`useConversationTitle`，默认都是 `true`。
+
 **`settings-panel`：设置面板**
 - 点右下角的齿轮按钮，或者按 `⌥⌘,`，会打开“Claude 插件”面板。在面板里可以开关每个插件、修改设置、恢复默认，改动会立即在所有窗口生效。
 - 面板通过后台服务修改配置，只允许开关已有的插件和修改插件声明过的设置，并且会检查值的类型。

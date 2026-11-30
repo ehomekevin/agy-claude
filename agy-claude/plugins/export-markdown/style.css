@@ -1,0 +1,16 @@
+#agyc-export {
+  position: fixed; top: 6px; z-index: 2147483000; display: none; align-items: center; gap: 6px;
+  height: 28px; padding: 0 10px 0 8px; border-radius: 8px; border: 0; background: transparent;
+  font: 12.5px/1 -apple-system, "SF Pro Text", "PingFang SC", system-ui, sans-serif;
+  color: var(--e-fg); cursor: pointer; white-space: nowrap; -webkit-app-region: no-drag;
+  --e-fg: #73726C; --e-hover: rgb(20 20 19 / 0.06); --e-accent: #C96442; --e-ok: #4E7D3A; --e-err: #B5372E;
+}
+body.dark #agyc-export { --e-fg: #9C9A92; --e-hover: rgb(250 249 245 / 0.07); --e-accent: #D97757; --e-ok: #9CC17A; --e-err: #E5675C; }
+#agyc-export.show { display: flex; }
+#agyc-export:hover { background: var(--e-hover); color: var(--e-accent); }
+#agyc-export svg { width: 14px; height: 14px; flex: none; }
+#agyc-export.busy { cursor: progress; color: var(--e-accent); }
+#agyc-export.busy svg { animation: agyc-export-spin 1s linear infinite; }
+#agyc-export.ok { color: var(--e-ok); }
+#agyc-export.err { color: var(--e-err); }
+@keyframes agyc-export-spin { to { transform: rotate(360deg); } }
