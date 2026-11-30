@@ -73,6 +73,12 @@ agy-claude uninstall
 - 数据来自 Antigravity 自己“Usage”面板用的接口（`RetrieveUserQuotaSummary`），读取失败时退回 `GetUserStatus`（只有 5 小时额度）。
 - 设置：`pollSeconds`（刷新间隔，默认 `60`）、`pinnedGroup`（默认固定显示的组名）。
 
+**`reveal-in-finder`：在访达中显示**
+- 鼠标悬停在文件或文件夹上，旁边会出现“在访达中显示”按钮；按住 ⌥ 点击，会直接在访达中定位，不会在 Antigravity 里打开文件。
+- 生效的位置：侧栏的项目文件夹、对话里的文件引用和行内代码里的路径、改动文件列表、右侧 Files 面板。
+- 调用的是 Antigravity 自带的原生接口，所以 SSH 远程窗口里不生效。
+- 设置：`hoverButton`、`altClick`、`inlineCodePaths`，默认都是 `true`。
+
 ### 自己写插件
 
 在 `~/Library/Application Support/AgyClaude/plugins/<插件 id>/` 下放这几个文件：

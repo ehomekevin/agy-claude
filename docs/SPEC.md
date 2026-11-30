@@ -171,6 +171,20 @@ agy-claude logs               查看日志末尾
 - **输入框**：`.surface-composer` 是外圈 1px 描边，改为 20px 圆角加柔和阴影；`.surface-composer-card` 是内层卡片，暗色用 `#30302E`，亮色用白色。发送/语音按钮（`.bg-foreground.text-background`）改为陶土橙。
 - **设置**：`serifResponses`（默认 false）、`uiFont`（`system` 或 `default`）。
 
+### 7.3 reveal-in-finder（在访达中显示，WP6.1）
+
+- **原生能力**：`window.electronNative.revealInFilePicker(fileUri)` 对应主进程里的 `shell:reveal-in-file-picker`，最终调用 Electron 的 `shell.showItemInFolder`。它只在本地窗口可用，SSH 远程窗口里是空实现，那时插件不启用。
+- **找到文件路径的方法**，按顺序尝试：
+  1. 元素或最近 6 层父元素上的 `data-uri`、`data-file-uri`、`data-active-file-uri`：覆盖对话里的文件引用、产物文件和展开后的改动文件列表；
+  2. 最近 4 层 React 组件的 props：`uri`、`fileUri`、`path` 等字段，以及 `entry`、`file`、`node`、`item` 里的同名字段，覆盖 Files 面板（`props.entry.uri`）；
+  3. 行内代码中像路径的文本：绝对路径直接使用；相对路径用对话的 `workspaceUris[0]` 拼接，工作区路径从 React 组件的 `trajectorySlice.metadata` 里找；
+  4. 侧栏项目：用 `[data-sidebar-section-drop-id]` 拿到项目 id，调用 `ReadProjects {ids}` 得到 `folderUris`，结果会缓存。
+- **交互**：
+  - 悬停 350ms 后显示一个浮动按钮。它挂在 `document.body` 上，不插进 React 管理的 DOM；
+  - 普通行：按钮放在行的右侧，避开 `[data-testid$="-actions"]` 这类操作按钮；
+  - 行内的文件标签：按钮像提示框一样浮在上方；
+  - ⌥+点击：在捕获阶段拦截，直接在访达中定位，不会触发 Antigravity 原来的点击行为。
+
 ## 8. 测试与验证
 
 - 自动化：一个 `--eval` 调试命令，用来检查已挂载的插件、额度数据和关键变量的值。

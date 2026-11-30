@@ -1,0 +1,26 @@
+#agyc-reveal {
+  position: fixed;
+  z-index: 2147483001;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px 0 6px;
+  border-radius: 11px;
+  font: 11.5px/1 -apple-system, "SF Pro Text", "PingFang SC", system-ui, sans-serif;
+  color: var(--r-fg);
+  background: var(--r-bg);
+  border: 1px solid var(--r-border);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+  --r-bg: #FFFFFF; --r-fg: #3D3D3A; --r-border: #E5E2D7; --r-accent: #C96442; --r-hover: #F0EEE6;
+}
+body.dark #agyc-reveal { --r-bg: #30302E; --r-fg: #E8E6DC; --r-border: #45443F; --r-accent: #D97757; --r-hover: #3D3C37; }
+#agyc-reveal.show { display: flex; }
+#agyc-reveal:hover { background: var(--r-hover); }
+#agyc-reveal svg { width: 13px; height: 13px; color: var(--r-accent); flex: none; }
+#agyc-reveal.flash { animation: agyc-reveal-flash .5s ease; }
+@keyframes agyc-reveal-flash { 0% { transform: scale(1); } 40% { transform: scale(.94); } 100% { transform: scale(1); } }

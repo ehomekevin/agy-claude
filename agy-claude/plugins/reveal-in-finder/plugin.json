@@ -1,0 +1,13 @@
+{
+  "id": "reveal-in-finder",
+  "name": "在访达中显示",
+  "description": "悬停在文件或文件夹上时显示“在访达中显示”，⌥+点击直接打开：侧栏项目、对话里的文件和路径、改动文件列表、Files 面板",
+  "version": "1.0.0",
+  "order": 60,
+  "enabledByDefault": true,
+  "settings": {
+    "hoverButton": true,
+    "altClick": true,
+    "inlineCodePaths": true
+  }
+}
