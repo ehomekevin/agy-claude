@@ -4,3 +4,6 @@ node_modules/
 
 # macOS
 .DS_Store
+
+# local marketing material (cover/video sources), not part of the project
+marketing/
