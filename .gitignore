@@ -1,0 +1,6 @@
+# build artifacts
+*.vsix
+node_modules/
+
+# macOS
+.DS_Store

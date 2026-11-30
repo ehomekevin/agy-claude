@@ -1,0 +1,145 @@
+/* Claude skin for Antigravity.
+ * Antigravity sets its palette as semantic CSS variables inline on <html>.
+ * We override them on <body> with !important so every descendant inherits ours.
+ * Only data-testid hooks are used for layout tweaks; if they change, the skin
+ * silently falls back to the stock look for that element. */
+
+/* ---------- Dark ---------- */
+body.agyc-skin.dark {
+  --background: #262624 !important;
+  --content: #262624 !important;
+  --foreground: #FAF9F5 !important;
+  --primary: #D97757 !important;
+  --primary-foreground: #FFFFFF !important;
+  --cta: #D97757 !important;
+  --cta-foreground: #FFFFFF !important;
+  --secondary: rgb(250 249 245 / 0.07) !important;
+  --secondary-foreground: #C2C0B6 !important;
+  --muted: rgb(250 249 245 / 0.04) !important;
+  --muted-foreground: #9C9A92 !important;
+  --placeholder: #7D7B73 !important;
+  --sidebar: #1F1E1D !important;
+  --sidebar-secondary: rgb(250 249 245 / 0.08) !important;
+  --sidebar-muted: rgb(250 249 245 / 0.045) !important;
+  --shell: #1F1E1D !important;
+  --card: #30302E !important;
+  --card-border: rgb(250 249 245 / 0.08) !important;
+  --glass: #30302E !important;
+  --glass-border: rgb(250 249 245 / 0.09) !important;
+  --glass-highlight: rgb(250 249 245 / 0.08) !important;
+  --border: rgb(250 249 245 / 0.07) !important;
+  --link: #E08A6D !important;
+  --error: #E5675C !important;
+  --warning: #E0B36B !important;
+  --success: #9CC17A !important;
+  --onyx-frame: #1A1918 !important;
+  --onyx-well: #1F1E1D !important;
+  --onyx-raised: #2A2927 !important;
+  --onyx-selected: #34332F !important;
+  --onyx-key: #3D3C37 !important;
+  --home-glow: color-mix(in srgb, #D97757 9%, transparent) !important;
+  --editor-selection-background: rgb(217 119 87 / 0.35) !important;
+  --editor-comment-selection-background: rgb(217 119 87 / 0.2) !important;
+  --agyc-user-bubble: #1A1918;
+  --agyc-input-shadow: 0 4px 24px rgb(0 0 0 / 0.28);
+  background-color: #1F1E1D;
+}
+body.agyc-skin.dark .agy-inset-shell { --shell-canvas: #1A1918 !important; }
+
+/* ---------- Light ---------- */
+body.agyc-skin:not(.dark) {
+  --background: #FAF9F5 !important;
+  --content: #FAF9F5 !important;
+  --foreground: #141413 !important;
+  --primary: #C96442 !important;
+  --primary-foreground: #FFFFFF !important;
+  --cta: #C96442 !important;
+  --cta-foreground: #FFFFFF !important;
+  --secondary: rgb(20 20 19 / 0.06) !important;
+  --secondary-foreground: #3D3D3A !important;
+  --muted: rgb(20 20 19 / 0.035) !important;
+  --muted-foreground: #73726C !important;
+  --placeholder: #A3A199 !important;
+  --sidebar: #F0EEE6 !important;
+  --sidebar-secondary: rgb(20 20 19 / 0.07) !important;
+  --sidebar-muted: rgb(20 20 19 / 0.04) !important;
+  --shell: #F0EEE6 !important;
+  --card: #FFFFFF !important;
+  --card-border: rgb(20 20 19 / 0.09) !important;
+  --glass: #FFFFFF !important;
+  --glass-border: rgb(20 20 19 / 0.09) !important;
+  --glass-highlight: rgb(255 255 255 / 0.6) !important;
+  --border: rgb(20 20 19 / 0.08) !important;
+  --link: #C96442 !important;
+  --error: #B5372E !important;
+  --warning: #B7791F !important;
+  --success: #4E7D3A !important;
+  --onyx-frame: #F0EEE6 !important;
+  --onyx-well: #F5F4ED !important;
+  --onyx-raised: #FFFFFF !important;
+  --onyx-selected: #E8E5DA !important;
+  --onyx-key: #E0DDD2 !important;
+  --home-glow: color-mix(in srgb, #C96442 7%, transparent) !important;
+  --editor-selection-background: rgb(201 100 66 / 0.25) !important;
+  --editor-comment-selection-background: rgb(201 100 66 / 0.15) !important;
+  --agyc-user-bubble: #F0EEE6;
+  --agyc-input-shadow: 0 4px 20px rgb(60 50 30 / 0.08);
+  background-color: #F0EEE6;
+}
+body.agyc-skin:not(.dark) .agy-inset-shell { --shell-canvas: #E8E5DA !important; }
+
+/* ---------- Typography ---------- */
+body.agyc-skin.agyc-sysfont {
+  font-family: -apple-system, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif !important;
+}
+
+/* Response text: Claude-like reading size and rhythm (sans by default, like the Claude app). */
+body.agyc-skin [data-testid="agent-response"] :is(p, li, blockquote, td, th) {
+  font-size: 16px;
+  line-height: 1.7;
+}
+body.agyc-skin [data-testid="agent-response"] :is(h1, h2, h3, h4) { line-height: 1.35; }
+/* Optional serif (setting serifResponses: true), closer to the older claude.ai look. */
+body.agyc-skin.agyc-serif [data-testid="agent-response"] :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th) {
+  font-family: "Iowan Old Style", Charter, "Songti SC", "Source Han Serif SC", Georgia, serif !important;
+  letter-spacing: 0.002em;
+}
+body.agyc-skin [data-testid="agent-response"] :is(code, pre, kbd, samp) {
+  font-family: var(--editor-font-family, ui-monospace, "SF Mono", Menlo, monospace) !important;
+}
+
+/* Inline code: warm tint like Claude instead of Antigravity's cool blue. */
+body.agyc-skin [data-testid="agent-response"] :not(pre) > code {
+  color: var(--agyc-code) !important;
+  background: var(--agyc-code-bg) !important;
+  border-radius: 5px;
+  padding: 0.1em 0.35em;
+}
+body.agyc-skin.dark { --agyc-code: #EBA07F; --agyc-code-bg: rgb(250 249 245 / 0.06); }
+body.agyc-skin:not(.dark) { --agyc-code: #B5532E; --agyc-code-bg: rgb(20 20 19 / 0.05); }
+
+/* ---------- Messages & composer ---------- */
+body.agyc-skin [data-testid="user-message-bubble"] {
+  background: var(--agyc-user-bubble) !important;
+  border-radius: 16px !important;
+}
+
+/* Composer: .surface-composer is a 1px ring, .surface-composer-card the card inside it. */
+body.agyc-skin [data-testid="agent-input-box"] .surface-composer {
+  background: var(--agyc-composer-ring) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--agyc-input-shadow) !important;
+}
+body.agyc-skin [data-testid="agent-input-box"] .surface-composer-card {
+  background: var(--agyc-composer) !important;
+  border-radius: 19px !important;
+}
+/* Send / voice button: terracotta like Claude's send button. */
+body.agyc-skin [data-testid="agent-input-box"] .bg-foreground.text-background {
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
+body.agyc-skin.dark { --agyc-composer: #30302E; --agyc-composer-ring: rgb(250 249 245 / 0.1); }
+body.agyc-skin:not(.dark) { --agyc-composer: #FFFFFF; --agyc-composer-ring: rgb(20 20 19 / 0.12); }
+
+body.agyc-skin ::selection { background: var(--editor-selection-background); }

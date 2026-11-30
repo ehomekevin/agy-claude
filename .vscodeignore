@@ -1,0 +1,5 @@
+scripts/**
+*.vsix
+node_modules/**
+agy-claude/**
+docs/**

@@ -1,0 +1,29 @@
+#agyc-quota{position:fixed;right:14px;bottom:10px;height:26px;z-index:2147483000;
+  display:flex;align-items:center;padding:0 2px;
+  font:12px/1 ui-sans-serif,-apple-system,"SF Pro Text","PingFang SC",system-ui,sans-serif;
+  color:var(--q-muted);background:var(--q-bg);border:1px solid var(--q-border);border-radius:13px;
+  box-shadow:0 2px 10px rgba(0,0,0,.12);
+  -webkit-user-select:none;user-select:none;-webkit-app-region:no-drag;
+  --q-bg:#F5F4ED;--q-border:#E5E2D7;--q-fg:#141413;--q-muted:#73726C;
+  --q-track:#E8E5DA;--q-accent:#C96442;--q-warn:#B7791F;--q-bad:#B5372E;--q-pop:#FFFFFF}
+body.dark #agyc-quota{--q-bg:#1F1E1D;--q-border:#3A3933;--q-fg:#FAF9F5;
+  --q-muted:#9C9A92;--q-track:#3D3C37;--q-accent:#D97757;--q-warn:#E0B36B;--q-bad:#E5675C;--q-pop:#30302E}
+#agyc-quota .q-item{display:flex;align-items:center;gap:7px;cursor:pointer;padding:5px 10px;border-radius:12px;white-space:nowrap}
+#agyc-quota .q-item:hover{background:var(--q-track)}
+#agyc-quota .q-name{color:var(--q-fg)}
+#agyc-quota .q-sep{width:1px;height:12px;background:var(--q-border);margin:0 3px}
+#agyc-quota .q-meter{display:block;flex:none;width:44px;height:5px;border-radius:3px;background:var(--q-track);overflow:hidden}
+#agyc-quota .q-fill{display:block;height:100%;border-radius:3px;background:var(--q-accent);transition:width .4s}
+#agyc-quota .q-pop{position:absolute;right:0;bottom:34px;width:340px;padding:14px 16px;
+  background:var(--q-pop);color:var(--q-fg);border:1px solid var(--q-border);border-radius:12px;
+  box-shadow:0 8px 28px rgba(0,0,0,.18);display:none;line-height:1.4}
+#agyc-quota.open .q-pop{display:block}
+#agyc-quota .q-pop h4{margin:0 0 6px;font-size:13px;font-weight:600}
+#agyc-quota .q-group{padding:8px 8px 6px;margin:0 -8px;border-radius:8px;cursor:pointer}
+#agyc-quota .q-group:hover{background:var(--q-track)}
+#agyc-quota .q-gname{font-weight:600;margin-bottom:6px}
+#agyc-quota .q-group.pinned .q-gname::after{content:" ●";color:var(--q-accent)}
+#agyc-quota .q-row{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin:4px 0 8px}
+#agyc-quota .q-row .q-meter{grid-column:1 / -1;width:auto;height:6px}
+#agyc-quota .q-sub{color:var(--q-muted);font-size:11px;font-weight:400}
+#agyc-quota .q-foot{margin-top:6px;color:var(--q-muted);font-size:11px}

@@ -1,0 +1,12 @@
+{
+  "id": "quota",
+  "name": "额度胶囊",
+  "description": "右下角显示每个额度组的 5 小时和每周额度、重置时间",
+  "version": "1.0.0",
+  "order": 50,
+  "enabledByDefault": true,
+  "settings": {
+    "pollSeconds": 60,
+    "pinnedGroup": ""
+  }
+}

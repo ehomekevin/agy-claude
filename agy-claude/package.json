@@ -1,0 +1,22 @@
+{
+  "name": "agy-claude",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pluggable Claude-style add-ons for the standalone Antigravity app (macOS)",
+  "type": "module",
+  "bin": {
+    "agy-claude": "bin/agy-claude"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "os": [
+    "darwin"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ehomekevin/agy-claude",
+    "directory": "agy-claude"
+  }
+}

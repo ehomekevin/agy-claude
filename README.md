@@ -1,0 +1,142 @@
+# Antigravity 的 Claude 体验插件
+
+本仓库包含两部分：
+
+| 部分 | 作用于 | 内容 |
+|---|---|---|
+| [`agy-claude/`](agy-claude/) | **Antigravity 独立版**（`/Applications/Antigravity.app`） | 可插拔的插件系统：Claude 皮肤、额度胶囊（5 小时 + 每周额度） |
+| 根目录（VS Code 主题） | **Antigravity IDE**（以及 VS Code） | Claude Light / Claude Dark 配色主题 |
+
+需求、技术方案和工作分解见 [docs/PRD.md](docs/PRD.md)、[docs/SPEC.md](docs/SPEC.md)、[docs/WP.md](docs/WP.md)。
+
+> 这是一个非官方的社区项目，与 Anthropic 和 Google 均无关联。“Claude”和“Antigravity”是各自所有者的商标，这里只用来说明本项目的设计灵感和适用对象。
+
+---
+
+## 一、agy-claude（Antigravity 独立版）
+
+不修改 Antigravity 的任何文件。它的工作方式是：用 Antigravity 官方支持的 `--remote-debugging-port`（只监听 127.0.0.1）启动它，再由一个后台服务把插件注入到界面里。
+
+### 安装
+
+需要 macOS 和 Node.js 22 或更高版本。克隆本仓库，然后在仓库根目录运行：
+
+```bash
+node agy-claude/bin/agy-claude install
+```
+
+安装会做这几件事：
+
+- 把程序复制到 `~/Library/Application Support/AgyClaude/app`；
+- 注册后台服务，登录后自动运行，进程崩了会自动重启；
+- 生成启动器 `~/Applications/Antigravity Claude.app`；
+- 把 `agy-claude` 命令装到 `~/.local/bin`。
+
+以后**用“Antigravity Claude”打开 Antigravity**（建议把它拖到 Dock，替换原来的图标）。如果 Antigravity 已经以普通方式在运行，启动器会询问是否重启它。
+
+修改仓库里的代码后，再执行一次 `install` 就会更新安装好的版本。安装可以重复执行，你的配置会保留。
+
+### 卸载
+
+```bash
+agy-claude uninstall
+```
+
+这会删除后台服务、启动器、命令行和程序文件，打开的 Antigravity 窗口会立即恢复原样。配置和用户插件默认保留，加 `--purge` 一起删除。
+
+### 命令
+
+| 命令 | 作用 |
+|---|---|
+| `agy-claude status` | 查看安装、后台服务、Antigravity 和窗口里已挂载的插件 |
+| `agy-claude list` | 列出插件、开关和设置 |
+| `agy-claude enable <插件>` / `disable <插件>` | 启用或停用插件，打开的窗口会在约 1 秒内更新 |
+| `agy-claude set <插件> <设置> <值>` | 修改设置，例如 `set claude-skin serifResponses true` |
+| `agy-claude launch` | 用插件模式打开 Antigravity |
+| `agy-claude logs [行数]` | 查看后台日志 |
+| `agy-claude eval <js>` | 在 Antigravity 窗口里执行 JS（调试用） |
+
+### 内置插件
+
+**`claude-skin`：Claude 皮肤**
+- 暖色配色，跟随 Antigravity 自己的亮色/暗色设置：
+  - 暗色：底 `#262624`，侧栏 `#1F1E1D`；
+  - 亮色：底 `#FAF9F5`，侧栏 `#F0EEE6`。
+- 陶土橙强调色和发送按钮，暖色的行内代码，用户消息气泡，圆角输入框。
+- 回答正文 16px、1.7 倍行高，默认无衬线字体。
+- 设置：
+  - `serifResponses`（默认 `false`）：回答正文改用衬线字体；
+  - `uiFont`（默认 `"system"`）：界面字体，`system` 表示使用系统无衬线字体（苹方），`default` 表示保留 Antigravity 原来的字体。
+
+**`quota`：额度胶囊**
+- 右下角显示额度组，比如 `Gemini 5h ▬ 90% │ 周 ▬ 45%`。点开能看到每个额度组的 5 小时额度、每周额度和重置时间，点击某个组可以把它固定到胶囊上。
+- 数据来自 Antigravity 自己“Usage”面板用的接口（`RetrieveUserQuotaSummary`），读取失败时退回 `GetUserStatus`（只有 5 小时额度）。
+- 设置：`pollSeconds`（刷新间隔，默认 `60`）、`pinnedGroup`（默认固定显示的组名）。
+
+### 自己写插件
+
+在 `~/Library/Application Support/AgyClaude/plugins/<插件 id>/` 下放这几个文件：
+
+```
+plugin.json   {"id": "my-plugin", "name": "我的插件", "settings": {}}
+index.js      (ctx) => { /* 页面里运行的代码 */ return () => { /* 可选的清理 */ } }
+style.css     可选
+```
+
+保存后会自动加载。如果 id 和内置插件相同，会覆盖内置插件。`ctx` 提供这些方法：
+
+- `addStyle`、`addElement`、`on`、`setInterval`、`onCleanup`：通过它们添加的东西，插件停用时都会自动清理；
+- `rpc(method, body)`：调用 Antigravity 本地服务的接口，自动带上认证 token；
+- `settings`：合并后的插件设置；
+- `log`：带插件名前缀的日志。
+
+一个插件出错不会影响其他插件。完整说明见 [SPEC §3](docs/SPEC.md)。
+
+### 注意事项
+
+- **必须通过启动器打开**，插件才会生效；直接点原版 Antigravity 图标打开时，调试端口不会开启，插件不起作用。
+- **安全**：调试端口开着时，本机的其他程序也能控制 Antigravity（只限本机，外部网络访问不到）。不用了请卸载。
+- **Antigravity 更新**：皮肤依赖 Antigravity 的语义 CSS 变量和 `data-testid` 标记。如果更新后某处样式失效，那一处只会退回原样，不会坏掉界面。额度胶囊用的是接口数据，更稳定。
+
+---
+
+## 二、Claude Theme（Antigravity IDE / VS Code）
+
+为 Antigravity IDE（以及 VS Code）提供接近 Claude 应用观感的配色：
+
+- **Claude Light**：`#FAF9F5` 纸白底，`#C96442` 陶土橙
+- **Claude Dark**：`#262624` 暖炭黑底，`#D97757` 陶土橙
+
+所有颜色都在 `scripts/build-themes.js` 的 `palettes` 里，改完后重新生成主题文件：
+
+```bash
+node scripts/build-themes.js
+```
+
+打包：
+
+```bash
+npx @vscode/vsce package --allow-missing-repository
+```
+
+安装：
+
+```bash
+"/Applications/Antigravity IDE.app/Contents/Resources/app/bin/antigravity-ide" --install-extension claude-theme-0.1.0.vsix
+```
+
+在 Antigravity IDE 里按 `Cmd+K Cmd+T`，选择 **Claude Light** 或 **Claude Dark**。
+
+主题改不了字体。想让排版更接近 Claude，可以在 settings.json 里手动加：
+
+```jsonc
+{
+  "editor.fontFamily": "'JetBrains Mono', 'SF Mono', Menlo, monospace",
+  "editor.fontSize": 14,
+  "editor.lineHeight": 1.6,
+  "editor.cursorSmoothCaretAnimation": "on",
+  "window.autoDetectColorScheme": true,
+  "workbench.preferredLightColorTheme": "Claude Light",
+  "workbench.preferredDarkColorTheme": "Claude Dark"
+}
+```

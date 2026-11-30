@@ -1,0 +1,18 @@
+{
+  "name": "claude-theme",
+  "displayName": "Claude Theme",
+  "description": "Warm, paper-like light and dark themes inspired by the Claude app, for Antigravity IDE and VS Code.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Themes"],
+  "keywords": ["theme", "claude", "warm", "light", "dark", "antigravity"],
+  "repository": { "type": "git", "url": "https://github.com/ehomekevin/agy-claude" },
+  "contributes": {
+    "themes": [
+      { "label": "Claude Light", "uiTheme": "vs", "path": "./themes/claude-light.json" },
+      { "label": "Claude Dark", "uiTheme": "vs-dark", "path": "./themes/claude-dark.json" }
+    ]
+  }
+}

@@ -1,0 +1,178 @@
+# 技术方案（SPEC）：agy-claude
+
+> 状态：已实现（P0） · 对应 [PRD](PRD.md)
+
+## 1. 总体架构
+
+```
+┌────────────────────────┐   启动时带参数：
+│ Antigravity Claude.app │   --remote-debugging-port=9339
+│ （启动器）              │   --remote-debugging-address=127.0.0.1
+└───────────┬────────────┘
+            ▼
+┌────────────────────────┐   写入 DevToolsActivePort
+│ Antigravity.app        │   （端口号 + 浏览器 WebSocket 路径）
+│  └ UI 页面             │◀───────────────┐
+│    https://127.0.0.1:* │                │ CDP：Target / Runtime / Page
+└────────────────────────┘                │
+                               ┌──────────┴───────────┐
+   launchd（登录时启动）──────▶│ 加载程序 daemon.mjs   │
+                               │ · 读取配置和插件目录 │
+                               │ · 注入 host + 插件   │
+                               │ · 文件变化后热更新   │
+                               └──────────────────────┘
+                                          ▲
+                               agy-claude 命令行（修改配置）
+```
+
+关键决定：
+
+- **不修改 Antigravity 的任何文件**，只使用它官方支持的调试端口。Antigravity 用普通方式启动时会删掉旧的端口文件，加载程序找不到端口就保持空闲，不会误连。
+- 页面的 `/json` HTTP 接口返回 403，所以通过端口文件里的浏览器 WebSocket 路径连接，再用 `Target.attachToTarget`（`flatten` 模式）附加到各个页面。
+- 只注入 URL 匹配 `^https://127\.0\.0\.1:\d+/` 的 `page` 类型目标，也就是 Antigravity 的主界面。内置浏览器、插件 iframe 和 `data:` 页面都不动。
+
+## 2. 目录结构
+
+**仓库内：**
+
+```
+agy-claude/
+  bin/agy-claude          # 命令行入口（node）
+  runtime/
+    daemon.mjs            # 加载程序
+    host.js               # 页面端插件宿主
+    paths.mjs             # 路径和配置工具
+    cdp.mjs               # 精简的 CDP 客户端
+  plugins/
+    quota/                # 额度胶囊
+    claude-skin/          # Claude 皮肤
+  launcher/launch.sh      # 启动器 App 的执行脚本
+```
+
+**安装后：**
+
+| 产物 | 位置 |
+|---|---|
+| 程序文件 | `~/Library/Application Support/AgyClaude/app/` |
+| 用户配置 | `~/Library/Application Support/AgyClaude/config.json` |
+| 用户插件 | `~/Library/Application Support/AgyClaude/plugins/<id>/` |
+| 日志 | `~/Library/Application Support/AgyClaude/daemon.log` |
+| 后台服务 | `~/Library/LaunchAgents/local.agy-claude.plist`（RunAtLoad + KeepAlive） |
+| 启动器 | `~/Applications/Antigravity Claude.app`（使用 Antigravity 的图标） |
+| 命令行 | `~/.local/bin/agy-claude`（指向安装目录的软链接） |
+
+## 3. 插件格式
+
+```
+<plugin-id>/
+  plugin.json   # 清单
+  index.js      # 页面端代码，一个 (ctx) => cleanup 函数表达式
+  style.css     # 可选，挂载时自动注入，卸载时自动移除
+```
+
+`plugin.json`：
+
+```json
+{
+  "id": "quota",
+  "name": "额度胶囊",
+  "description": "右下角显示 5 小时和每周额度",
+  "version": "1.0.0",
+  "order": 50,
+  "enabledByDefault": true,
+  "settings": { "pollSeconds": 60 }
+}
+```
+
+`index.js` 示例：
+
+```js
+(ctx) => {
+  const el = document.createElement("div");
+  ctx.addElement(el);
+  ctx.setInterval(() => { /* ... */ }, ctx.settings.pollSeconds * 1000);
+  return () => { /* 额外清理（可选） */ };
+}
+```
+
+**`ctx` 接口**（由 host 提供；通过它添加的东西，卸载时都会自动清理）：
+
+| 成员 | 说明 |
+|---|---|
+| `id`, `settings` | 插件 id；合并后的设置（清单默认值 + 用户配置） |
+| `addStyle(css)` | 注入样式 |
+| `addElement(el, parent?)` | 挂载 DOM 元素 |
+| `on(target, type, fn)` | 添加事件监听 |
+| `setInterval(fn, ms)` | 添加定时器 |
+| `onCleanup(fn)` | 注册自定义清理逻辑 |
+| `rpc(method, body)` | 调用 `LanguageServerService/<method>`，自动带上 CSRF token |
+| `log(...)` | 带插件前缀的日志 |
+
+**隔离**：每个插件的挂载过程都包在 try/catch 里。一个插件出错只会卸载它自己，不影响其他插件。
+
+**版本**：加载程序会对“插件代码 + 样式 + 设置”计算哈希，作为 version。内容变了就先卸载再重新挂载，没变就跳过。
+
+## 4. 加载程序（daemon.mjs）
+
+1. 每 3 秒检查一次端口文件；有端口就连接浏览器 WebSocket，并订阅 `Target.setDiscoverTargets`。
+2. 每发现一个 UI 页面：
+   - 生成注入包：`host.js` 加上每个已启用插件的 `__agyClaude.mount(id, version, settings, css, factory)`，最后调用 `__agyClaude.sync([...已启用的 id])`。
+   - 用 `Page.addScriptToEvaluateOnNewDocument` 注册注入包，页面刷新后会自动重新注入；同时用 `Runtime.evaluate` 立即注入到当前页面。
+3. 监听 `config.json` 和两个插件目录的变化，防抖 300ms 后重新生成注入包：
+   - 对每个页面，先 `removeScriptToEvaluateOnNewDocument` 移除旧脚本、注册新脚本，再 `evaluate` 新的注入包。
+   - `sync()` 会卸载已经被停用的插件。
+4. 连接断开（Antigravity 退出）后回到第 1 步。
+5. 日志写入 `daemon.log`，超过 1MB 时截断。
+6. 运行环境：launchd 不继承 shell 的环境变量，plist 中显式设置 `NO_PROXY=127.0.0.1,localhost` 和 node 的绝对路径（安装时记录）。
+
+## 5. 命令行
+
+```
+agy-claude install            安装或覆盖安装（可重复执行）
+agy-claude uninstall          卸载，删除所有安装产物；配置默认保留，加 --purge 一起删除
+agy-claude status             显示安装状态、后台服务、调试端口和已注入的页面
+agy-claude list               列出插件及其开关状态
+agy-claude enable <id>        启用插件
+agy-claude disable <id>       停用插件
+agy-claude set <id> <key> <value>   修改插件设置
+agy-claude launch             等同于点击启动器
+agy-claude logs               查看日志末尾
+```
+
+## 6. 启动器
+
+用 `osacompile` 生成一个 AppleScript applet（原生 Mach-O 可执行文件），由它运行打包在 `Contents/Resources/launch.sh` 里的脚本。图标复制自 Antigravity，设置了 `LSUIElement`，所以不会在 Dock 上常驻；生成后做 ad-hoc 签名。
+
+> 实测发现：在这台 macOS 上，可执行文件是 shell 脚本的 `.app` 包会被 LaunchServices 拒绝打开（错误 -10669），所以没有采用原定的纯脚本方案。
+
+启动器的行为：
+
+- Antigravity 没有运行：带调试参数启动它。
+- 已经在运行，并且开着调试端口：直接把它切到前台。
+- 已经在运行，但没开调试端口：用系统对话框询问“需要重启 Antigravity 才能启用 Claude 插件，现在重启吗？”，确认后退出并重新启动。
+- 同时确保后台服务已加载（`launchctl kickstart`）。
+
+## 7. 插件设计
+
+### 7.1 quota（额度胶囊）
+
+- 数据源：首选 `RetrieveUserQuotaSummary`，返回额度组和 bucket（`window` 为 `5h` 或 `weekly`，以及 `remainingFraction`、`resetTime`）；失败时退回 `GetUserStatus`，按剩余比例和重置时间相同来合并模型，只有 5 小时数据。
+- 界面：沿用原型。右下角胶囊显示“组名 5h ▬ 95% │ 周 ▬ 47%”；点开后显示每个组的两条额度和重置时间；点击某个组可以固定显示。
+- 设置：`pollSeconds`（默认 60）、`pinnedGroup`。
+
+### 7.2 claude-skin（Claude 皮肤）
+
+- **配色**：用 `body.dark` / `body:not(.dark)` 加 `!important` 覆盖 Antigravity 的语义变量。这些变量写在 `<html>` 的内联样式上，所以要设置在 `body` 上让子元素继承。覆盖的变量包括 `--background`、`--content`、`--foreground`、`--primary`、`--cta`、`--secondary*`、`--muted*`、`--placeholder`、`--sidebar*`、`--shell`、`--card*`、`--glass*`、`--border`、`--link`、`--onyx-*`、`--editor-selection-*`、`.agy-inset-shell --shell-canvas`。
+  - 暗色：底 `#262624`，侧栏 `#1F1E1D`，卡片 `#30302E`，文字 `#FAF9F5`，强调色 `#D97757`。
+  - 亮色：底 `#FAF9F5`，侧栏 `#F0EEE6`，卡片 `#FFFFFF`，文字 `#141413`，强调色 `#C96442`。
+- **字体**：界面使用系统无衬线字体（`-apple-system, "PingFang SC"`）。`[data-testid="agent-response"]` 里的正文改为 16px、行高 1.7，和 Claude 应用一样保持无衬线。打开 `serifResponses` 后改用衬线字体（`"Iowan Old Style", Charter, "Songti SC", Georgia, serif`）。代码始终保持等宽字体。
+- **行内代码**：Antigravity 默认是冷蓝色，改为暖色（暗色 `#EBA07F`，亮色 `#B5532E`），并加浅色底。
+- **消息**：`[data-testid="user-message-bubble"]` 改成圆角 16px 的气泡（暗色 `#1A1918`，亮色 `#F0EEE6`）。
+- **输入框**：`.surface-composer` 是外圈 1px 描边，改为 20px 圆角加柔和阴影；`.surface-composer-card` 是内层卡片，暗色用 `#30302E`，亮色用白色。发送/语音按钮（`.bg-foreground.text-background`）改为陶土橙。
+- **设置**：`serifResponses`（默认 false）、`uiFont`（`system` 或 `default`）。
+
+## 8. 测试与验证
+
+- 自动化：一个 `--eval` 调试命令，用来检查已挂载的插件、额度数据和关键变量的值。
+- 手动：截图对比暗色和亮色两种模式；分别验证启用/停用、页面刷新、关闭窗口再打开、Antigravity 重启和卸载这几个场景。
+- 卸载后检查：上面第 2 节表格里列出的产物全部不存在，Antigravity 正常启动时不带调试端口。

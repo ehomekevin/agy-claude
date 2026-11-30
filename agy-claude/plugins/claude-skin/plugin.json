@@ -1,0 +1,12 @@
+{
+  "id": "claude-skin",
+  "name": "Claude 皮肤",
+  "description": "暖色配色、陶土橙强调色、舒适的正文排版、消息气泡和圆角输入框，跟随 Antigravity 的亮色/暗色",
+  "version": "1.0.0",
+  "order": 10,
+  "enabledByDefault": true,
+  "settings": {
+    "serifResponses": false,
+    "uiFont": "system"
+  }
+}
