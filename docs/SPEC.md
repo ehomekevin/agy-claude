@@ -137,7 +137,26 @@ agy-claude disable <id>       停用插件
 agy-claude set <id> <key> <value>   修改插件设置
 agy-claude launch             等同于点击启动器
 agy-claude logs               查看日志末尾
+agy-claude update             从 GitHub 重新运行安装脚本
+agy-claude version            显示版本
 ```
+
+### 5.1 一行命令安装（install.sh，v1.1.0）
+
+```
+curl -fsSL https://raw.githubusercontent.com/ehomekevin/agy-claude/main/install.sh | bash
+```
+
+1. 检查是否为 macOS，以及 `/Applications/Antigravity.app` 是否存在。
+2. **选择运行时**，按顺序：
+   1. `AGY_CLAUDE_NODE` 指定的 Node；
+   2. PATH 里 22 及以上版本的 `node`；
+   3. Antigravity 自带的 Node：`Antigravity Helper` 加上 `ELECTRON_RUN_AS_NODE=1`。这依赖 Antigravity 开启了 `RunAsNode` fuse，实测是 Node v24.22，自带 WebSocket 和 fetch。用的是 Helper 而不是主程序，所以启动器检测 Antigravity 主进程时不会误把后台服务当成 Antigravity。
+3. 从 `codeload.github.com/<repo>/tar.gz/<ref>` 下载到临时目录，安装完自动删除；也可以用 `AGY_CLAUDE_SRC` 指定本地源码。
+4. 用选好的运行时执行 `agy-claude install`。安装程序会记录当前运行时，用在两个地方：
+   - launchd 的 plist：`ProgramArguments[0]` 是运行时路径，需要时在 `EnvironmentVariables` 里加 `ELECTRON_RUN_AS_NODE=1`；
+   - `~/.local/bin/agy-claude`：不再是软链接，而是一个带标记的 shell 包装脚本，用记录的运行时执行，所以 PATH 里没有 node 也能用。卸载时只删除带标记的包装脚本。
+5. 卸载：`install.sh --uninstall`，会调用已安装的 `agy-claude uninstall`。
 
 ## 6. 启动器
 

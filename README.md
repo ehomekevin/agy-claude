@@ -4,7 +4,7 @@
 
 | 部分 | 作用于 | 内容 |
 |---|---|---|
-| [`agy-claude/`](agy-claude/) | **Antigravity 独立版**（`/Applications/Antigravity.app`） | 可插拔的插件系统：Claude 皮肤、额度胶囊（5 小时 + 每周额度） |
+| [`agy-claude/`](agy-claude/) | **Antigravity 独立版**（`/Applications/Antigravity.app`） | 可插拔的插件系统：Claude 皮肤、流式输出、额度胶囊与提醒、在访达中显示、导出 Markdown、设置面板 |
 | 根目录（VS Code 主题） | **Antigravity IDE**（以及 VS Code） | Claude Light / Claude Dark 配色主题 |
 
 需求、技术方案和工作分解见 [docs/PRD.md](docs/PRD.md)、[docs/SPEC.md](docs/SPEC.md)、[docs/WP.md](docs/WP.md)。
@@ -19,22 +19,35 @@
 
 ### 安装
 
-需要 macOS 和 Node.js 22 或更高版本。克隆本仓库，然后在仓库根目录运行：
+需要 macOS，并且已经安装了 Antigravity。**不需要另外装 Node.js**：如果你的电脑上有 Node.js 22 以上版本就用它，没有的话会自动使用 Antigravity 自带的 Node。
+
+在终端运行：
 
 ```bash
-node agy-claude/bin/agy-claude install
+curl -fsSL https://raw.githubusercontent.com/ehomekevin/agy-claude/main/install.sh | bash
 ```
 
-安装会做这几件事：
+安装完成后：
 
+1. 在 `~/Applications` 里找到 **Antigravity Claude**，拖到 Dock，替换原来的 Antigravity 图标；
+2. 以后都**用它来打开 Antigravity**。如果 Antigravity 当时已经以普通方式开着，它会问你要不要重启。
+
+安装脚本会做这几件事：
+- 从 GitHub 下载最新代码到临时目录；
 - 把程序复制到 `~/Library/Application Support/AgyClaude/app`；
-- 注册后台服务，登录后自动运行，进程崩了会自动重启；
+- 注册后台服务，登录后自动运行，崩溃后自动重启；
 - 生成启动器 `~/Applications/Antigravity Claude.app`；
-- 把 `agy-claude` 命令装到 `~/.local/bin`。
+- 安装 `agy-claude` 命令到 `~/.local/bin`。
 
-以后**用“Antigravity Claude”打开 Antigravity**（建议把它拖到 Dock，替换原来的图标）。如果 Antigravity 已经以普通方式在运行，启动器会询问是否重启它。
+Antigravity 的任何文件都不会被修改。安装可以重复执行，你的配置会保留。
 
-修改仓库里的代码后，再执行一次 `install` 就会更新安装好的版本。安装可以重复执行，你的配置会保留。
+> 想先看看脚本内容再运行，可以打开 [install.sh](install.sh)。也可以安装某个分支或标签：`AGY_CLAUDE_REF=<分支或标签>`；或者从本地克隆安装：`AGY_CLAUDE_SRC=/path/to/agy-claude bash install.sh`。
+
+### 更新
+
+```bash
+agy-claude update
+```
 
 ### 卸载
 
@@ -42,7 +55,21 @@ node agy-claude/bin/agy-claude install
 agy-claude uninstall
 ```
 
-这会删除后台服务、启动器、命令行和程序文件，打开的 Antigravity 窗口会立即恢复原样。配置和用户插件默认保留，加 `--purge` 一起删除。
+这会删除后台服务、启动器、命令行和程序文件，打开的 Antigravity 窗口会立即恢复原样。配置和用户插件默认保留，加 `--purge` 会一起删除。
+
+如果 `agy-claude` 命令已经找不到了，也可以用安装脚本卸载：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ehomekevin/agy-claude/main/install.sh | bash -s -- --uninstall
+```
+
+### 开发
+
+修改代码后，在仓库根目录运行下面的命令，用本地代码重新安装：
+
+```bash
+node agy-claude/bin/agy-claude install
+```
 
 ### 命令
 
@@ -63,10 +90,22 @@ agy-claude uninstall
   - 暗色：底 `#262624`，侧栏 `#1F1E1D`；
   - 亮色：底 `#FAF9F5`，侧栏 `#F0EEE6`。
 - 陶土橙强调色和发送按钮，暖色的行内代码，用户消息气泡，圆角输入框。
-- 回答正文 16px、1.7 倍行高，默认无衬线字体。
+- 回答正文：16px、行高 1.65、常规字重 400、暖白色、段落间距 14px，默认无衬线字体。
 - 设置：
   - `serifResponses`（默认 `false`）：回答正文改用衬线字体；
-  - `uiFont`（默认 `"system"`）：界面字体，`system` 表示使用系统无衬线字体（苹方），`default` 表示保留 Antigravity 原来的字体。
+  - `uiFont`（默认 `"system"`）：界面字体，`system` 表示使用系统无衬线字体（苹方），`default` 表示保留 Antigravity 原来的字体；
+  - `responseFontSize`、`responseLineHeight`、`responseLetterSpacing`、`paragraphGap`：回答正文的字号、行高、字间距和段落间距。
+
+**`smooth-stream`：流式输出**
+- Agent 思考时，对话末尾显示一个 Claude 风格的跳动星形。
+- Agent 输出时：
+  - **平滑逐字显现**：Antigravity 大约每 140ms 一次推送约 36 个字，插件把这些字匀速放出来，大约每 50ms 显示 9 个字，只比真实文字晚约 0.17 秒；
+  - 光标跟着最后显示出来的字走；
+  - 新段落轻微淡入。
+- 用的是 CSS 高亮接口和 Web 动画接口，不改动 Antigravity 页面的任何节点。
+- 设置：`smoothReveal`、`fadeIn`、`fadeMs`、`caret`、`workingSpark`。
+
+> **任务完成通知**：Antigravity 已经自带这个功能，不需要插件。在 Antigravity 的 **Settings → Notifications** 里打开“Enable notifications for agent”，Agent 完成任务或需要你处理时，就会弹系统通知（窗口不在前台时才会弹）。同一页里还可以打开提示音。
 
 **`quota`：额度胶囊**
 - 右下角显示额度组，比如 `Gemini 5h ▬ 90% │ 周 ▬ 45%`。点开能看到每个额度组的 5 小时额度、每周额度和重置时间，点击某个组可以把它固定到胶囊上。

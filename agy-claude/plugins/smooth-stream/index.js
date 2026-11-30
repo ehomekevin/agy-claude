@@ -133,14 +133,95 @@
     return { left: r.left + 2, top: Math.min(r.bottom + 6, limit) };
   }
 
+  // ---------- L2 prototype: smooth reveal with the CSS Custom Highlight API ----------
+  // Antigravity pushes ~36 chars every ~140 ms. We keep the not-yet-revealed tail transparent
+  // via ::highlight() (no DOM writes, no layout change) and advance the reveal point each frame,
+  // with speed proportional to the backlog so we stay just behind the real text.
+  const HL = typeof CSS !== "undefined" && CSS.highlights && typeof Highlight === "function";
+  const revealOn = HL && S.smoothReveal !== false && !reduced;
+  const hidden = revealOn ? new Highlight() : null;
+  const soft = revealOn ? new Highlight() : null;
+  if (revealOn) {
+    CSS.highlights.set("agyc-pending", hidden);
+    CSS.highlights.set("agyc-soft", soft);
+    ctx.onCleanup(() => { CSS.highlights.delete("agyc-pending"); CSS.highlights.delete("agyc-soft"); });
+  }
+  const FRONT = 4; // chars on the reveal edge drawn half-transparent
+  let revealResp = null, revealed = 0, lastFrame = 0, frontierRect = null;
+  const rstats = { frames: 0, maxBacklog: 0, catchUps: 0 };
+
+  function contentTextNodes(root) {
+    const out = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: (t) => (t.data.length && !t.parentElement.closest('button, [role="button"], summary, [aria-expanded], svg, [aria-hidden="true"], h6') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+    });
+    let n;
+    while ((n = walker.nextNode())) out.push(n);
+    return out;
+  }
+  function locate(nodes, index) {
+    let i = 0;
+    for (const n of nodes) {
+      if (index <= i + n.length) return { node: n, offset: Math.max(0, index - i) };
+      i += n.length;
+    }
+    const last = nodes[nodes.length - 1];
+    return { node: last, offset: last.length };
+  }
+  function clearReveal() { if (hidden) { hidden.clear(); soft.clear(); } frontierRect = null; }
+
+  function stepReveal(resp, now) {
+    if (!revealOn || !resp) { clearReveal(); return; }
+    const nodes = contentTextNodes(resp);
+    const total = nodes.reduce((s, n) => s + n.length, 0);
+    if (resp !== revealResp) {
+      revealResp = resp;
+      // a brand-new reply that is being written starts hidden; anything else is shown as is
+      revealed = isWorking(resp) && total < 200 ? 0 : total;
+    }
+    if (revealed > total) revealed = total;
+    const backlog = total - revealed;
+    if (backlog <= 0.5 || !nodes.length) { revealed = total; clearReveal(); lastFrame = now; return; }
+    rstats.frames++; rstats.maxBacklog = Math.max(rstats.maxBacklog, Math.round(backlog));
+    if (backlog > 1500) { revealed = total - 300; rstats.catchUps++; }
+    const dt = Math.min(50, lastFrame ? now - lastFrame : 16);
+    lastFrame = now;
+    const rate = Math.min(3000, Math.max(30, backlog * 5)); // chars per second
+    revealed = Math.min(total, revealed + (rate * dt) / 1000);
+
+    const pos = Math.floor(revealed);
+    const a = locate(nodes, pos);
+    const z = nodes[nodes.length - 1];
+    const pending = document.createRange();
+    pending.setStart(a.node, a.offset);
+    pending.setEnd(z, z.length);
+    hidden.clear(); hidden.add(pending);
+    soft.clear();
+    const s0 = locate(nodes, Math.max(0, pos - FRONT));
+    const edge = document.createRange();
+    edge.setStart(s0.node, s0.offset);
+    edge.setEnd(a.node, a.offset);
+    if (!edge.collapsed) soft.add(edge);
+    // caret goes after the last revealed character
+    if (pos > 0) {
+      const b = locate(nodes, pos - 1);
+      const r = document.createRange();
+      r.setStart(b.node, b.offset);
+      r.setEnd(b.node, Math.min(b.node.length, b.offset + 1));
+      const rects = r.getClientRects();
+      frontierRect = rects.length ? rects[rects.length - 1] : null;
+    } else frontierRect = null;
+  }
+
   let raf = 0;
   function tick() {
     raf = requestAnimationFrame(tick);
-    if (S.caret === false) return;
     const resp = lastResp && document.contains(lastResp) ? lastResp : null;
+    stepReveal(resp, performance.now());
+    if (S.caret === false) return;
     if (!resp) { caret.classList.remove("show"); return; }
-    if (isStreaming()) {
-      const r = lastTextRect(resp);
+    if (isStreaming() || frontierRect) {
+      const r = frontierRect || lastTextRect(resp);
       if (r && r.bottom > 0 && r.top < window.innerHeight) {
         caret.style.left = `${Math.round(r.right + 3)}px`;
         caret.style.top = `${Math.round(r.top + (r.height - 10) / 2)}px`;
@@ -165,7 +246,7 @@
   window.__agyClaudeStream = {
     isStreaming,
     isWorking: () => isWorking(lastResp),
-    stats: () => ({ ...stats, gaps: stats.gaps.slice(-200), streaming: isStreaming(), working: isWorking(lastResp), lastLen }),
+    stats: () => ({ ...stats, gaps: stats.gaps.slice(-200), streaming: isStreaming(), working: isWorking(lastResp), lastLen, reveal: { on: revealOn, revealed: Math.floor(revealed), ...rstats } }),
     resetStats: () => { stats.growthEvents = 0; stats.chars = 0; stats.gaps = []; stats.lastGrowAt = 0; },
   };
   ctx.onCleanup(() => { delete window.__agyClaudeStream; });

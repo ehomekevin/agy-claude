@@ -90,7 +90,22 @@ WP1 → WP2 → WP3 → WP4 → WP5。WP2、WP3、WP4 都只依赖 WP1，彼此�
    - 第一次实测失败：“Thinking”计时器的变化被当成了出字，记录时间段落在思考阶段。修正后，只统计内容块里的文字，并用“Agent working”判断 Agent 是否在工作。
    - 第二次实测（真实输出）：思考 70 秒，星形一直显示；输出约 7 秒，每次约 36 字，约 140ms 一次；淡入触发 5 次；没有段落被重建，所以不会闪。
    - 正文排版：Antigravity 原来是字重 350、纯白、段落间距 8px。改成字重 400、暖白 `#FAF9F5`、段落间距 14px、行高 1.65，这些都可以在设置面板里调。数值是按 Claude 估计的，没有拿 Claude 截图逐像素对照。
-6. **WP6.6** 流式输出 L2 技术验证 —— 已有实测基础：Antigravity 每次推送约 36 字、间隔约 140ms，这就是看起来“一跳一跳”的原因，也是 L2 要做平滑的对象。
-7. **WP6.7** 验证原生完成通知（需要你配合一次后台任务）
+6. **WP6.6** 流式输出 L2 技术验证 —— **原型完成（2026-11-30），并入 `smooth-stream`，设置项是 `smoothReveal`，默认开启。**
+   - 背景：实测 Antigravity 每次推送约 36 字、间隔约 140ms，这就是看起来“一跳一跳”的原因。
+   - 方案：用 CSS Custom Highlight API 把还没显示出来的文字画成透明（`::highlight(agyc-pending)`）。显示进度每帧往前推，速度是积压字数的 5 倍（每秒 30～3000 字），积压超过 1500 字时直接追上。边缘 4 个字半透明，光标跟着显示进度走。不改动页面节点，排版也不会跳动。Antigravity 的 Chrome 152 支持这个接口。
+   - 模拟验证（按真实的 36 字/140ms 节奏推送）：每 50ms 显示约 9 字，所有采样里没有出现停顿；比真实文字晚约 43 字，也就是约 0.17 秒；推送结束后全部显示，高亮清空。真实对话里检查过，没有字被藏住。
+   - **还没完成：用真实输出验证。** 记录程序等了 5 分钟，没在被观察的窗口里捕捉到新的输出。现在只有模拟数据作为依据。如果你觉得效果不好，可以在设置面板里关掉。
+   - 修复：发现 WP2 测试时启动的开发版后台进程一直没退出，和安装版的后台服务同时在注入插件（原因是 `pkill` 用的完整路径匹配不到相对路径启动的进程）。现在已经停掉，只剩安装版的一个后台服务。
+7. **WP6.7** 验证原生完成通知 —— **已完成（2026-11-30），结论：Antigravity 自带，不做插件。**
+   - 代码依据：Antigravity 的通知服务说明是“Get notified when the agent needs your attention or completes a task”。对应设置是 `enableNotificationsForSpecialEvents`，位置在 **Settings → Notifications → General**，标签是“Enable notifications for agent”；同一页还有提示音设置“Enable sounds for agent”。
+   - 只有窗口不在前台时才会弹通知（`document.hasFocus()` 为 false 时才调用 `showBrowserNotification`），点击后会跳到对应的对话。
+   - README 里已经写明在哪里打开这个设置。
 
 不做：`/` 提示词，改用 Antigravity 原生技能。
+
+## 安装方式（v1.1.0）
+
+- 一行命令安装：`curl -fsSL https://raw.githubusercontent.com/ehomekevin/agy-claude/main/install.sh | bash`。
+- 不再要求安装 Node.js：没有 Node 22 以上版本时，使用 Antigravity 自带的 Node（实测 v24.22）。
+- 新增命令：`agy-claude update`、`agy-claude version`。`~/.local/bin/agy-claude` 改为包装脚本，不再是软链接。
+- 方案细节见 [SPEC §5.1](SPEC.md)。

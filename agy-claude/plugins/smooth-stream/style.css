@@ -11,3 +11,8 @@ body.dark #agyc-caret { color: #D97757; }
   50%      { opacity: 1;   transform: scale(1)   rotate(45deg); }
 }
 @media (prefers-reduced-motion: reduce) { #agyc-caret svg { animation: none; } }
+
+/* L2 smooth reveal: text not revealed yet stays in layout but is painted transparent. */
+::highlight(agyc-pending) { color: transparent; text-decoration-color: transparent; }
+::highlight(agyc-soft) { color: rgb(20 20 19 / 0.45); }
+body.dark ::highlight(agyc-soft) { color: rgb(250 249 245 / 0.45); }
