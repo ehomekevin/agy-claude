@@ -8,5 +8,15 @@
   "settings": {
     "serifResponses": false,
     "uiFont": "system"
+  },
+  "settingLabels": {
+    "serifResponses": "回答正文使用衬线字体",
+    "uiFont": "界面字体（system 为系统字体，default 为 Antigravity 原字体）"
+  },
+  "settingOptions": {
+    "uiFont": [
+      "system",
+      "default"
+    ]
   }
 }

@@ -6,6 +6,7 @@ import path from "node:path";
 import vm from "node:vm";
 import crypto from "node:crypto";
 import { browserEndpoint, connect, isUiPage } from "./cdp.mjs";
+import { BINDING, handleBridgeCall } from "./bridge.mjs";
 import {
   APP_ROOT, DATA_DIR, CONFIG_FILE, USER_PLUGINS_DIR, BUILTIN_PLUGINS_DIR, LOG_FILE,
   loadConfig, discoverPlugins, isEnabled, pluginSettings,
@@ -90,6 +91,7 @@ async function doAttach(t, page) {
     const { sessionId } = await conn.send("Target.attachToTarget", { targetId: t.targetId, flatten: true });
     page.sessionId = sessionId;
     await conn.send("Page.enable", {}, sessionId);
+    await conn.send("Runtime.addBinding", { name: BINDING }, sessionId); // persists across reloads
     await applyTo(page);
     log(`injected [${bundle.ids.join(", ") || "no plugins"}] into ${page.url}`);
   } catch (e) {
@@ -117,11 +119,25 @@ async function reapplyAll() {
   }
 }
 
+// Only answer pages we attached to ourselves (Antigravity UI pages).
+async function onBridgeCall(sessionId, { payload, executionContextId }) {
+  if (![...pages.values()].some((p) => p.sessionId === sessionId)) return;
+  const reply = handleBridgeCall(payload);
+  if (!reply) return;
+  if (!reply.ok) log(`bridge rejected: ${reply.error}`);
+  const expression = `window.__agyClaude && window.__agyClaude._reply(${JSON.stringify(reply)})`;
+  await conn.send("Runtime.evaluate", { expression, contextId: executionContextId }, sessionId).catch(() => {});
+}
+
 async function session(url) {
   conn = connect(url);
   await conn.opened;
   log("connected to Antigravity");
   conn.on((m) => {
+    if (m.method === "Runtime.bindingCalled" && m.params.name === BINDING) {
+      onBridgeCall(m.sessionId, m.params);
+      return;
+    }
     if (m.method === "Target.targetCreated" || m.method === "Target.targetInfoChanged") attach(m.params.targetInfo);
     else if (m.method === "Target.targetDestroyed") pages.delete(m.params.targetId);
     else if (m.method === "Target.detachedFromTarget") {

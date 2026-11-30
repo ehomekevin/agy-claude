@@ -8,5 +8,9 @@
   "settings": {
     "pollSeconds": 60,
     "pinnedGroup": ""
+  },
+  "settingLabels": {
+    "pollSeconds": "刷新间隔（秒，最少 15）",
+    "pinnedGroup": "默认固定显示的额度组（留空则显示剩余最少的组）"
   }
 }

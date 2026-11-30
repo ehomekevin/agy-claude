@@ -1,0 +1,15 @@
+{
+  "id": "settings-panel",
+  "name": "设置面板",
+  "description": "在 Antigravity 里管理 Claude 插件：开关插件、修改设置。入口是右下角的齿轮按钮，或快捷键 ⌥⌘,",
+  "version": "1.0.0",
+  "order": 90,
+  "core": true,
+  "enabledByDefault": true,
+  "settings": {
+    "showGear": true
+  },
+  "settingLabels": {
+    "showGear": "在右下角显示齿轮按钮（关闭后用 ⌥⌘, 打开面板）"
+  }
+}

@@ -1,9 +1,33 @@
 // Page-side plugin host for agy-claude. Injected into the Antigravity UI before any plugin.
 // Plugins are mounted/unmounted live; everything a plugin adds is tracked and removed on unmount.
 (() => {
-  if (window.__agyClaude) return;
+  const HOST_VERSION = 2; // bump when the host API changes; a newer host replaces an older one
+  const prev = window.__agyClaude;
+  if (prev && prev.hostVersion >= HOST_VERSION) return;
+  if (prev) { try { prev.sync([]); } catch {} } // unmount everything the old host mounted
 
   const mounted = new Map(); // id -> { version, cleanups: [] }
+
+  // ---- page -> daemon bridge (CDP Runtime binding added by the daemon) ----
+  const BINDING = "__agyClaudeBridge";
+  const pending = new Map(); // id -> { ok, bad, timer }
+  let nextId = 1;
+  function bridge(op, args = {}) {
+    return new Promise((ok, bad) => {
+      if (typeof window[BINDING] !== "function") return bad(new Error("后台服务未连接"));
+      const id = nextId++;
+      const timer = setTimeout(() => { pending.delete(id); bad(new Error("后台服务没有响应")); }, 10000);
+      pending.set(id, { ok, bad, timer });
+      window[BINDING](JSON.stringify({ id, op, args }));
+    });
+  }
+  function _reply(msg) {
+    const p = msg && pending.get(msg.id);
+    if (!p) return;
+    pending.delete(msg.id);
+    clearTimeout(p.timer);
+    msg.ok ? p.ok(msg.value) : p.bad(new Error(msg.error || "失败"));
+  }
 
   function csrfToken() {
     const fromConfig = window.__APP_CONFIG__ && window.__APP_CONFIG__.csrfToken;
@@ -43,6 +67,7 @@
         id,
         settings: settings || {},
         rpc,
+        bridge,
         csrfToken,
         addStyle(text) {
           const s = document.createElement("style");
@@ -87,7 +112,8 @@
   }
 
   window.__agyClaude = {
-    mount, unmount, sync, rpc, csrfToken,
+    hostVersion: HOST_VERSION,
+    mount, unmount, sync, rpc, csrfToken, bridge, _reply,
     get mounted() { return [...mounted.entries()].map(([id, e]) => ({ id, version: e.version })); },
   };
 })();

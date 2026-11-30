@@ -79,12 +79,18 @@ agy-claude uninstall
 - 调用的是 Antigravity 自带的原生接口，所以 SSH 远程窗口里不生效。
 - 设置：`hoverButton`、`altClick`、`inlineCodePaths`，默认都是 `true`。
 
+**`settings-panel`：设置面板**
+- 点右下角的齿轮按钮，或者按 `⌥⌘,`，会打开“Claude 插件”面板。在面板里可以开关每个插件、修改设置、恢复默认，改动会立即在所有窗口生效。
+- 面板通过后台服务修改配置，只允许开关已有的插件和修改插件声明过的设置，并且会检查值的类型。
+- 面板本身只能用命令行关闭：`agy-claude disable settings-panel`。
+- 设置：`showGear`（默认 `true`），控制是否显示齿轮按钮。
+
 ### 自己写插件
 
 在 `~/Library/Application Support/AgyClaude/plugins/<插件 id>/` 下放这几个文件：
 
 ```
-plugin.json   {"id": "my-plugin", "name": "我的插件", "settings": {}}
+plugin.json   {"id": "my-plugin", "name": "我的插件", "settings": {}, "settingLabels": {}, "settingOptions": {}}
 index.js      (ctx) => { /* 页面里运行的代码 */ return () => { /* 可选的清理 */ } }
 style.css     可选
 ```
@@ -93,6 +99,7 @@ style.css     可选
 
 - `addStyle`、`addElement`、`on`、`setInterval`、`onCleanup`：通过它们添加的东西，插件停用时都会自动清理；
 - `rpc(method, body)`：调用 Antigravity 本地服务的接口，自动带上认证 token；
+- `bridge(op, args)`：请后台服务执行白名单里的操作（`getState`、`setEnabled`、`setSetting`、`resetSettings`）；
 - `settings`：合并后的插件设置；
 - `log`：带插件名前缀的日志。
 

@@ -9,5 +9,10 @@
     "hoverButton": true,
     "altClick": true,
     "inlineCodePaths": true
+  },
+  "settingLabels": {
+    "hoverButton": "悬停时显示“在访达中显示”按钮",
+    "altClick": "⌥+点击直接在访达中定位",
+    "inlineCodePaths": "识别回答里行内代码中的路径"
   }
 }
