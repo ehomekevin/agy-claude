@@ -7,11 +7,19 @@
   "enabledByDefault": true,
   "settings": {
     "serifResponses": false,
-    "uiFont": "system"
+    "uiFont": "system",
+    "responseFontSize": 16,
+    "responseLineHeight": 1.65,
+    "responseLetterSpacing": 0,
+    "paragraphGap": 14
   },
   "settingLabels": {
     "serifResponses": "回答正文使用衬线字体",
-    "uiFont": "界面字体（system 为系统字体，default 为 Antigravity 原字体）"
+    "uiFont": "界面字体（system 为系统字体，default 为 Antigravity 原字体）",
+    "responseFontSize": "回答正文字号（px，13–20）",
+    "responseLineHeight": "回答正文行高（倍数，1.3–2.0）",
+    "responseLetterSpacing": "回答正文字间距（em，-0.05–0.1，0 为默认）",
+    "paragraphGap": "段落间距（px，0–32）"
   },
   "settingOptions": {
     "uiFont": [

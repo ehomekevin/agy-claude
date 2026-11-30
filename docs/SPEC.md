@@ -174,6 +174,22 @@ agy-claude logs               查看日志末尾
 - **消息**：`[data-testid="user-message-bubble"]` 改成圆角 16px 的气泡（暗色 `#1A1918`，亮色 `#F0EEE6`）。
 - **输入框**：`.surface-composer` 是外圈 1px 描边，改为 20px 圆角加柔和阴影；`.surface-composer-card` 是内层卡片，暗色用 `#30302E`，亮色用白色。发送/语音按钮（`.bg-foreground.text-background`）改为陶土橙。
 - **设置**：`serifResponses`（默认 false）、`uiFont`（`system` 或 `default`）。
+- **回答正文排版**（2026-11-30 按反馈调整，数值是参照 Claude 的估计，都可以在设置面板里改）：
+  - 实测 Antigravity 原来的值：16px、行高 1.7、字重 350、纯白、段落间距 8px（Markdown 容器 `.select-text.flex-col` 的 flex gap）。
+  - 新的默认值：`responseFontSize` 16、`responseLineHeight` 1.65、`responseLetterSpacing` 0（单位 em）、`paragraphGap` 14（单位 px）；字重改为 400，粗体 600，颜色用 `var(--foreground)`。
+  - 实现：插件把这些值转成 body 上的 CSS 变量 `--agyc-resp-*`，并限制在合理范围内。
+
+### 7.6 smooth-stream（流式输出 L1，WP6.5）
+
+- **信号**：
+  - 最新的 `agent-response` 里有一个隐藏的 `h6`，Agent 工作时文字是“Agent working”，结束后是“Agent said”。
+  - 回复文字是一块一块地写进这个元素的。实测约每 140ms 更新一次（p10 101ms，p90 196ms），每次约 36 个字符，没有段落被重建。
+  - 同一个元素里的“Thinking Ns”计时器也会改变文字长度，所以判断“正在输出”时只统计 p、li、pre 等内容块里的文字，并排除按钮、折叠开关里的文字。
+- **效果**：
+  - 工作中但还没出字（思考阶段）：在回答下方显示一个跳动的星形，位置不会低于输入框；
+  - 正在出字：光标跟在最后一个字后面；新插入的内容块用 `el.animate` 淡入；
+  - 切换到另一个回答后 800ms 内不触发淡入，避免打开对话时整页一起淡入。
+- **实测**：思考阶段 70 秒里星形一直显示；7 秒的输出期间触发了 22 次更新、5 次淡入，没有段落被重建。
 
 ### 7.3 reveal-in-finder（在访达中显示，WP6.1）
 

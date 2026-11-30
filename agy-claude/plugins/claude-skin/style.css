@@ -93,11 +93,18 @@ body.agyc-skin.agyc-sysfont {
   font-family: -apple-system, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif !important;
 }
 
-/* Response text: Claude-like reading size and rhythm (sans by default, like the Claude app). */
+/* Response text: Claude-like reading size and rhythm (sans by default, like the Claude app).
+   Values come from the plugin settings via CSS variables set on <body>. */
 body.agyc-skin [data-testid="agent-response"] :is(p, li, blockquote, td, th) {
-  font-size: 16px;
-  line-height: 1.7;
+  font-size: var(--agyc-resp-size, 16px);
+  line-height: var(--agyc-resp-lh, 1.65);
+  letter-spacing: var(--agyc-resp-ls, 0);
+  font-weight: 400;                /* Antigravity uses a light 350 */
+  color: var(--foreground);        /* Antigravity paints reply text pure white */
 }
+body.agyc-skin [data-testid="agent-response"] :is(strong, b) { font-weight: 600; }
+/* Paragraph spacing: the Markdown container is a flex column with an 8px gap. */
+body.agyc-skin [data-testid="agent-response"] .select-text.flex-col { row-gap: var(--agyc-para-gap, 14px) !important; }
 body.agyc-skin [data-testid="agent-response"] :is(h1, h2, h3, h4) { line-height: 1.35; }
 /* Optional serif (setting serifResponses: true), closer to the older claude.ai look. */
 body.agyc-skin.agyc-serif [data-testid="agent-response"] :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th) {

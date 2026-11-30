@@ -1,0 +1,20 @@
+{
+  "id": "smooth-stream",
+  "name": "流式输出（L1）",
+  "description": "Agent 工作时在对话末尾显示 Claude 风格的跳动星形；逐字输出时光标跟着最后一个字，新段落轻微淡入。不改动 Antigravity 的页面结构",
+  "version": "1.0.0",
+  "order": 20,
+  "enabledByDefault": true,
+  "settings": {
+    "fadeIn": true,
+    "fadeMs": 220,
+    "caret": true,
+    "workingSpark": true
+  },
+  "settingLabels": {
+    "fadeIn": "新段落淡入",
+    "fadeMs": "淡入时长（毫秒，80–600）",
+    "caret": "输出时在最后一个字后显示跳动光标",
+    "workingSpark": "Agent 思考/工作时在对话末尾显示跳动星形"
+  }
+}
