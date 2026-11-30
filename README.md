@@ -71,7 +71,8 @@ agy-claude uninstall
 **`quota`：额度胶囊**
 - 右下角显示额度组，比如 `Gemini 5h ▬ 90% │ 周 ▬ 45%`。点开能看到每个额度组的 5 小时额度、每周额度和重置时间，点击某个组可以把它固定到胶囊上。
 - 数据来自 Antigravity 自己“Usage”面板用的接口（`RetrieveUserQuotaSummary`），读取失败时退回 `GetUserStatus`（只有 5 小时额度）。
-- 设置：`pollSeconds`（刷新间隔，默认 `60`）、`pinnedGroup`（默认固定显示的组名）。
+- **额度提醒**：剩余额度第一次低于阈值时发系统通知，例如“Gemini 每周额度只剩 18%”，通知里会写重置时间；点击通知会打开额度面板。每个额度窗口、每个阈值在一个重置周期内只提醒一次；额度一下子掉过两个阈值时只发一条。
+- 设置：`pollSeconds`（刷新间隔，默认 `60`）、`pinnedGroup`（默认固定显示的组名）、`alerts`（默认 `true`）、`alertThresholds`（默认 `[0.2, 0.05]`）。
 
 **`reveal-in-finder`：在访达中显示**
 - 鼠标悬停在文件或文件夹上，旁边会出现“在访达中显示”按钮；按住 ⌥ 点击，会直接在访达中定位，不会在 Antigravity 里打开文件。

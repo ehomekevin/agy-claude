@@ -158,7 +158,11 @@ agy-claude logs               查看日志末尾
 
 - 数据源：首选 `RetrieveUserQuotaSummary`，返回额度组和 bucket（`window` 为 `5h` 或 `weekly`，以及 `remainingFraction`、`resetTime`）；失败时退回 `GetUserStatus`，按剩余比例和重置时间相同来合并模型，只有 5 小时数据。
 - 界面：沿用原型。右下角胶囊显示“组名 5h ▬ 95% │ 周 ▬ 47%”；点开后显示每个组的两条额度和重置时间；点击某个组可以固定显示。
-- 设置：`pollSeconds`（默认 60）、`pinnedGroup`。
+- 设置：`pollSeconds`（默认 60）、`pinnedGroup`、`alerts`（默认 true）、`alertThresholds`（默认 `[0.2, 0.05]`）。
+- **额度提醒（WP6.3）**：每次刷新后检查。只对第一次低于阈值的额度窗口用页面自带的 `Notification` 发通知（页面的通知权限是 `granted`）。
+  - 去重的键：`组|窗口|重置时间|阈值`。只取跌破的最低一档阈值，同时把更高的阈值标记为已提醒，所以额度一下子掉过两档时只发一条。
+  - 已提醒的记录存在 localStorage，到重置时间自动过期（API 没给重置时间时，一天后过期）。
+  - 点击通知会把 Antigravity 切到前台，并展开额度面板。
 
 ### 7.2 claude-skin（Claude 皮肤）
 

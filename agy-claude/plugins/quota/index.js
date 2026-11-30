@@ -90,6 +90,52 @@
   let alive = true;
   ctx.onCleanup(() => { alive = false; });
 
+  // ---------- low-quota alerts ----------
+  // One system notification per (group, window, reset period, threshold). Remembered in
+  // localStorage so restarts don't repeat it; entries expire once their reset time passes.
+  const ALERT_KEY = "agyClaude.quota.alerted";
+  const thresholds = () =>
+    (Array.isArray(ctx.settings.alertThresholds) ? ctx.settings.alertThresholds : [0.2, 0.05])
+      .map(Number).filter((t) => t > 0 && t < 1).sort((a, b) => b - a);
+  function loadAlerted() {
+    let m = {};
+    try { m = JSON.parse(localStorage.getItem(ALERT_KEY) || "{}") || {}; } catch {}
+    const now = Date.now();
+    for (const [k, until] of Object.entries(m)) if (!(until > now)) delete m[k];
+    return m;
+  }
+  function saveAlerted(m) { try { localStorage.setItem(ALERT_KEY, JSON.stringify(m)); } catch {} }
+
+  function checkAlerts(list) {
+    if (ctx.settings.alerts === false || typeof Notification === "undefined") return [];
+    if (Notification.permission !== "granted") return [];
+    const alerted = loadAlerted();
+    const sent = [];
+    for (const g of list) {
+      for (const b of g.buckets) {
+        // only the lowest threshold crossed, so a sudden drop sends one notification, not two
+        const crossed = thresholds().filter((t) => b.frac <= t);
+        if (!crossed.length) continue;
+        const t = crossed[crossed.length - 1];
+        const key = `${g.name}|${b.window}|${b.reset || "?"}|${t}`;
+        if (alerted[key]) continue;
+        // expire with the reset time (or after a day if the API gave none)
+        alerted[key] = b.reset ? new Date(b.reset).getTime() + 60_000 : Date.now() + 86_400_000;
+        for (const higher of thresholds().filter((x) => x > t)) alerted[`${g.name}|${b.window}|${b.reset || "?"}|${higher}`] = alerted[key];
+        const others = g.buckets.filter((x) => x !== b).map((x) => `${windowLabel(x.window)}剩 ${pct(x.frac)}`).join("，");
+        const n = new Notification(`${g.name} ${windowLabel(b.window)}额度只剩 ${pct(b.frac)}`, {
+          body: [b.reset ? fmtReset(b.reset) : "", others].filter(Boolean).join(" · "),
+          tag: `agyc-quota-${key}`,
+          silent: false,
+        });
+        n.onclick = () => { window.focus(); root.classList.add("open"); };
+        sent.push(key);
+      }
+    }
+    saveAlerted(alerted);
+    return sent;
+  }
+
   async function refresh() {
     let next = [];
     let error = null;
@@ -105,7 +151,7 @@
     if (!alive) return; // unmounted while the request was in flight
     groups = next;
     lastError = error;
-    if (!error) lastAt = new Date();
+    if (!error) { lastAt = new Date(); checkAlerts(groups); }
     render();
   }
 
@@ -163,6 +209,10 @@
     render();
   });
   ctx.on(document, "click", () => root.classList.remove("open"));
+
+  // Exposed for tests: run the alert check against given data without touching the pill.
+  window.__agyClaudeQuota = { checkAlerts, resetAlerts: () => { try { localStorage.removeItem(ALERT_KEY); } catch {} } };
+  ctx.onCleanup(() => { delete window.__agyClaudeQuota; });
 
   render();
   refresh();

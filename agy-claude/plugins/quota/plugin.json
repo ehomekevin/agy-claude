@@ -1,16 +1,23 @@
 {
   "id": "quota",
   "name": "额度胶囊",
-  "description": "右下角显示每个额度组的 5 小时和每周额度、重置时间",
+  "description": "右下角显示每个额度组的 5 小时和每周额度、重置时间；额度低时发系统通知",
   "version": "1.0.0",
   "order": 50,
   "enabledByDefault": true,
   "settings": {
     "pollSeconds": 60,
-    "pinnedGroup": ""
+    "pinnedGroup": "",
+    "alerts": true,
+    "alertThresholds": [
+      0.2,
+      0.05
+    ]
   },
   "settingLabels": {
     "pollSeconds": "刷新间隔（秒，最少 15）",
-    "pinnedGroup": "默认固定显示的额度组（留空则显示剩余最少的组）"
+    "pinnedGroup": "默认固定显示的额度组（留空则显示剩余最少的组）",
+    "alerts": "额度低时发系统通知",
+    "alertThresholds": "提醒阈值（剩余比例，逗号分隔，例如 0.2, 0.05）"
   }
 }
