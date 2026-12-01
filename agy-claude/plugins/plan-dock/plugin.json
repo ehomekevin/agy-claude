@@ -1,0 +1,18 @@
+{
+  "id": "plan-dock",
+  "name": "计划清单",
+  "description": "把 Agent 的计划（update_steps）做成固定在输入框上方的 Claude 式任务清单：实时更新、当前步骤高亮、进度数字，完成后自动收起；消息流里的旧计划卡片折叠成一行",
+  "version": "1.1.0",
+  "order": 30,
+  "enabledByDefault": true,
+  "settings": {
+    "collapseOldCards": true,
+    "foldCurrentCard": true,
+    "autoCollapse": true
+  },
+  "settingLabels": {
+    "collapseOldCards": "消息流里只保留最新一张计划卡片，旧的折叠成一行",
+    "autoCollapse": "计划全部完成后自动收起成一个小条",
+    "foldCurrentCard": "底部清单显示时，把消息流里最新那张（重复的）计划卡片也折叠"
+  }
+}

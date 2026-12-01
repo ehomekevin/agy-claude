@@ -126,7 +126,17 @@
   }
 
   function sparkSpot(resp) {
-    // Below the last visible piece of the working response, kept above the composer.
+    // Prefer sitting right before Antigravity's own "Working…" / "Thinking…" label.
+    // The label may be split into child spans (shimmer), so take the smallest box whose text starts with it.
+    let label = null, best = Infinity;
+    for (const e of resp.querySelectorAll("span, div, p, button")) {
+      const tx = e.textContent.trim();
+      if (tx.length > 40 || !/^(Working|Thinking)\b/.test(tx)) continue;
+      const r = e.getBoundingClientRect(); const a = r.width * r.height;
+      if (a > 0 && a < best) { best = a; label = e; }
+    }
+    if (label) { const lr = label.getBoundingClientRect(); return { left: lr.left - 18, top: lr.top + (lr.height - 10) / 2 }; }
+    // Otherwise: below the last visible piece of the working response, kept above the composer.
     const r = resp.getBoundingClientRect();
     const composer = document.querySelector('[data-testid="agent-input-box"]');
     const limit = composer ? composer.getBoundingClientRect().top - 18 : window.innerHeight - 18;
