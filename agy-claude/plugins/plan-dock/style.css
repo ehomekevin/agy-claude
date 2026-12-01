@@ -29,7 +29,9 @@ body.dark #agyc-plan { --p-bg: #2A2927; --p-fg: #F2F0EA; --p-dim: #A3A199; --p-f
 #agyc-plan .p-done { display: none; align-items: center; gap: 10px; padding: 10px 18px; color: var(--p-dim); cursor: pointer; }
 #agyc-plan .p-done .p-chev { margin-left: auto; font-size: 13px; }
 #agyc-plan.collapsed .p-list { display: none; }
-#agyc-plan.collapsed .p-done { display: flex; }
+#agyc-plan.collapsed .p-done, #agyc-plan.alldone .p-done { display: flex; }
+#agyc-plan.alldone:not(.collapsed) .p-done { border-top: 1px solid var(--p-border); }
+#agyc-plan .p-done:hover .p-chev { color: var(--p-fg); }
 
 /* ---- status line: "⁘ 正在运行命令 12s" ---- */
 #agyc-plan .p-status { display: flex; align-items: center; gap: 10px; padding: 2px 6px; color: var(--p-dim); }

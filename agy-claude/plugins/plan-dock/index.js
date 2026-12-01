@@ -159,8 +159,9 @@
   }, true);
 
   // ---------------------------------------------------------------- render
-  let plan = null, lastPath = location.pathname, doneAt = 0, prevStatus = [], listOpen = false;
-  ctx.on($(".p-done"), "click", () => { listOpen = !listOpen; render(true); });
+  let plan = null, lastPath = location.pathname, doneAt = 0, prevStatus = [], listOpen = null;
+  // listOpen: null = automatic, true = user expanded, false = user collapsed
+  ctx.on($(".p-done"), "click", () => { listOpen = dock.classList.contains("collapsed"); render(true); });
 
   function render(force = false) {
     const showApproval = !!approval && !answered.has(approval.id);
@@ -175,9 +176,12 @@
       const done = n("done"), total = plan.items.length - n("skipped");
       const allDone = total > 0 && done >= total;
       if (allDone && !doneAt) doneAt = performance.now(); if (!allDone) doneAt = 0;
-      const collapsed = allDone && S.autoCollapse !== false && doneAt && performance.now() - doneAt > 2500 && !listOpen;
+      const auto = S.autoCollapse !== false && doneAt && performance.now() - doneAt > 2500;
+      const collapsed = allDone && (listOpen === false || (listOpen !== true && auto));
       dock.classList.toggle("collapsed", !!collapsed);
-      $(".p-done").innerHTML = `${ICON.done}<span>${done} 个步骤已完成</span><span class="p-chev">${listOpen ? "收起" : "展开"}</span>`;
+      dock.classList.toggle("alldone", allDone);
+      const chev = collapsed ? "展开" : "收起";
+      if (force || $(".p-done").dataset.k !== done + chev) { $(".p-done").dataset.k = done + chev; $(".p-done").innerHTML = `${ICON.done}<span>${done} 个步骤已完成</span><span class="p-chev">${chev}</span>`; }
       const sig = plan.items.map((i) => i.status + i.title).join("\n");
       const list = $(".p-list");
       if (force || list.dataset.sig !== sig) {
@@ -223,10 +227,15 @@
   }
   ctx.addStyle(`[data-agyc-plan-pad]{padding-bottom:var(--agyc-plan-pad,0px)!important}`);
   function place() {
-    const box = document.querySelector('[data-testid="agent-input-box"] .surface-composer') || document.querySelector('[data-testid="agent-input-box"]');
+    // Anchor to the whole composer area: Antigravity shows its own panels (queued messages, background
+    // tasks, progress) in a slot above the input surface, and the dock must sit above those, not on them.
+    const box = composerBox();
     if (!box || !dock.classList.contains("show")) { setPad(0); if (!box) dock.classList.remove("show"); return; }
-    const r = box.getBoundingClientRect();
-    Object.assign(dock.style, { left: `${r.left}px`, width: `${r.width}px`, bottom: `${window.innerHeight - r.top + 10}px` });
+    const surf = box.querySelector(".surface-composer") || box;
+    const sr = surf.getBoundingClientRect();
+    let top = sr.top;
+    for (const k of box.querySelectorAll(":scope > *, :scope > * > *")) { const r = k.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && r.top < top) top = r.top; }
+    Object.assign(dock.style, { left: `${sr.left}px`, width: `${sr.width}px`, bottom: `${window.innerHeight - top + 10}px` });
     setPad(dock.getBoundingClientRect().height);
   }
 
@@ -256,10 +265,10 @@
 
   // ---------------------------------------------------------------- loop
   function tick() {
-    if (location.pathname !== lastPath) { lastPath = location.pathname; plan = null; approval = null; doneAt = 0; prevStatus = []; listOpen = false; approvalOpen = false; }
+    if (location.pathname !== lastPath) { lastPath = location.pathname; plan = null; approval = null; doneAt = 0; prevStatus = []; listOpen = null; approvalOpen = false; }
     if (!/^\/c\//.test(location.pathname)) { plan = null; approval = null; render(); return; }
     const p = readChecklist();
-    if (p && (!plan || p.id !== plan.id || JSON.stringify(p.items) !== JSON.stringify(plan.items))) { if (!plan || p.id !== plan.id) listOpen = false; plan = p; }
+    if (p && (!plan || p.id !== plan.id || JSON.stringify(p.items) !== JSON.stringify(plan.items))) { if (!plan || p.id !== plan.id) listOpen = null; plan = p; }
     // keep the last checklist of this conversation when Antigravity folds a finished turn away
     approval = S.approvalCard === false ? null : readApproval();
     render();
