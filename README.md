@@ -4,7 +4,7 @@
 
 **让 Google Antigravity 用起来像 Claude**
 
-暖色皮肤 · 计划清单 · 平滑流式输出 · 额度胶囊与提醒 · 在访达中显示 · 一键导出 Markdown · 可插拔插件系统
+暖色皮肤 · 计划清单与审批卡 · 平滑流式输出 · 额度胶囊与提醒 · 在访达中显示 · 一键导出 Markdown · 可插拔插件系统
 
 ![macOS](https://img.shields.io/badge/macOS-only-1f1e1d?logo=apple&logoColor=white)
 ![version](https://img.shields.io/badge/version-1.1.0-d97757)
@@ -47,7 +47,8 @@ curl -fsSL https://raw.githubusercontent.com/ehomekevin/agy-claude/main/install.
 | 插件 | 做什么 |
 |---|---|
 | 🎨 **Claude 皮肤** | 暖色配色（`#262624` / `#FAF9F5`）、陶土橙强调色、Claude 式的正文排版（字号、行高、段落间距可调）、消息气泡、圆角输入框；跟随亮色/暗色 |
-| 📋 **计划清单** | Agent 做计划时，输入框上方固定一份 Claude 式任务清单：实时打勾、当前步骤高亮、进度数字，完成后自动收起 |
+| 📋 **计划清单** | Agent 做计划时，输入框上方固定一份 Claude 式任务清单：实时打勾、当前步骤高亮，下面一行“正在运行命令 12s”的实时状态，完成后自动收起 |
+| ✅ **计划审批卡** | 计划模式结束时，输入框上方显示整理好的计划，一键「批准并执行」（`⌘↩`）或「继续修改」 |
 | ✨ **流式输出** | 思考时显示跳动的星形；输出时把 Antigravity 一块块推送的文字**平滑逐字放出**，光标跟随，新段落淡入 |
 | 📊 **额度胶囊** | 右下角常驻 5 小时额度和每周额度，点开看各额度组和重置时间；**额度低于 20% / 5% 时发系统通知** |
 | 📁 **在访达中显示** | 侧栏项目、对话里的文件、改动列表、Files 面板：悬停出现按钮，或者 ⌥+点击直接在访达里定位 |
@@ -125,7 +126,7 @@ Antigravity Claude.app ──▶ 启动 Antigravity（带 --remote-debugging-por
 |---|---|
 | `claude-skin` | `serifResponses`、`uiFont`（`system` / `default`）、`responseFontSize`、`responseLineHeight`、`responseLetterSpacing`、`paragraphGap` |
 | `smooth-stream` | `smoothReveal`、`fadeIn`、`fadeMs`、`caret`、`workingSpark` |
-| `plan-dock` | `collapseOldCards`、`foldCurrentCard`、`autoCollapse` |
+| `plan-dock` | `collapseOldCards`、`foldCurrentCard`、`autoCollapse`、`approvalCard`、`approveText` |
 | `quota` | `pollSeconds`、`pinnedGroup`、`alerts`、`alertThresholds`（默认 `[0.2, 0.05]`） |
 | `reveal-in-finder` | `hoverButton`、`altClick`、`inlineCodePaths` |
 | `export-markdown` | `showButton`、`useConversationTitle` |
@@ -184,6 +185,7 @@ npx @vscode/vsce package --allow-missing-repository
 **agy-claude** makes the standalone [Google Antigravity](https://antigravity.google) app on macOS look and feel like Claude:
 
 - warm Claude-style skin with comfortable reading typography;
+- a Claude-style pinned task list and a plan approval card for plan mode;
 - smooth character-by-character streaming;
 - a quota pill (5-hour and weekly limits) with low-quota alerts;
 - Reveal in Finder everywhere;

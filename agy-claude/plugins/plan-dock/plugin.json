@@ -1,18 +1,22 @@
 {
   "id": "plan-dock",
   "name": "计划清单",
-  "description": "把 Agent 的计划（update_steps）做成固定在输入框上方的 Claude 式任务清单：实时更新、当前步骤高亮、进度数字，完成后自动收起；消息流里的旧计划卡片折叠成一行",
-  "version": "1.1.0",
+  "description": "Claude 式的计划体验：Agent 的任务清单固定在输入框上方（和 Claude 一样的列表样式，带“正在运行命令 12s”状态行）；计划模式结束时显示审批卡，一键“批准并执行 / 继续修改”",
+  "version": "2.0.0",
   "order": 30,
   "enabledByDefault": true,
   "settings": {
     "collapseOldCards": true,
     "foldCurrentCard": true,
-    "autoCollapse": true
+    "autoCollapse": true,
+    "approvalCard": true,
+    "approveText": "批准，按这个计划执行。"
   },
   "settingLabels": {
     "collapseOldCards": "消息流里只保留最新一张计划卡片，旧的折叠成一行",
     "autoCollapse": "计划全部完成后自动收起成一个小条",
-    "foldCurrentCard": "底部清单显示时，把消息流里最新那张（重复的）计划卡片也折叠"
+    "foldCurrentCard": "底部清单显示时，把消息流里最新那张（重复的）计划卡片也折叠",
+    "approvalCard": "计划模式结束时显示审批卡",
+    "approveText": "点“批准并执行”时发送的文字"
   }
 }
